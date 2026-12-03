@@ -1793,16 +1793,41 @@ async def submit_cmd(message: types.Message, state: FSMContext):
         return
     if is_user_banned(message.from_user.id):
         return await message.answer(" Вы забанены и не можете сдавать номера.")
-    await state.set_state(Form.num)
-    await message.answer(" Введите номера (каждый с новой строки или через пробел):")
+
+    uid = message.from_user.id
+    kb = InlineKeyboardBuilder()
+    tariffs = get_tariffs()
+
+    if tariffs:
+        for tariff_id, name, minutes, base_price in tariffs:
+            price = get_tariff_price(uid, base_price)
+            kb.row(inline_button(
+                f"{price:g}$ {minutes}мин {name}",
+                f"u_tariff_{tariff_id}",
+                "5872980989705196227",
+            ))
+    else:
+        user_price = get_user_price(uid)
+        kb.row(inline_button(
+            f"{user_price:g}$ {HOLD_MINUTES}мин Стандартный",
+            "u_yield_confirm",
+            "5872980989705196227",
+        ))
+
+    kb.row(inline_button("Назад", "u_menu", "5870657884844462243"))
+    await message.answer(
+        f"{tg_emoji('5873146865637133757', '🧾')} <b>Выберите тариф:</b>",
+        reply_markup=kb.as_markup(),
+        parse_mode="HTML",
+    )
 
 
 @dp.message(Command("queue"))
 async def queue_cmd(message: types.Message):
     if not await require_subscription(message):
         return
-    caption, _ = build_user_queue_view(message.from_user.id)
-    await message.answer(caption, parse_mode="HTML")
+    caption, markup = build_user_queue_view(message.from_user.id)
+    await message.answer(caption, reply_markup=markup, parse_mode="HTML")
 
 
 @dp.message(Command("archive"))
@@ -1837,7 +1862,11 @@ async def archive_cmd(message: types.Message):
             status_icon = "5870657884844462243" if status == "slet" else "5870633910337015697"
             lines.append(f"{tg_emoji('5873022839866527761', '🔢')} <code>{number}</code> — {tg_emoji(status_icon, '📌')} <b>{format_work_status(status, worked, paid)}</b> • {worked} мин")
             lines.append(f"{tg_emoji('5873022839866527761', '🔢')} <code>{number}</code> — {tg_emoji(status_icon, '📌')} <b>{format_work_status(status, worked, paid, hold_minutes or HOLD_MINUTES)}</b> • {worked} мин")
-    await message.answer("\n".join(lines), parse_mode="HTML")
+    await message.answer(
+        "\n".join(lines),
+        reply_markup=back_kb("u_menu"),
+        parse_mode="HTML",
+    )
 
 
 # =================================================================
