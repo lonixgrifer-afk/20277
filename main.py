@@ -685,17 +685,28 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
                 parse_mode="HTML",
             )
 
-    elif data == "u_yield":
+        elif data == "u_yield":
         kb = InlineKeyboardBuilder()
         tariffs = get_tariffs()
+
         if tariffs:
             for tariff_id, name, minutes, base_price in tariffs:
                 price = get_tariff_price(uid, base_price)
-                kb.row(inline_button(f"{price:g}$ {minutes}мин {name}", f"u_tariff_{tariff_id}", "5872980989705196227"))
+                kb.row(inline_button(
+                    f"{price:g}$ {minutes}мин {name}",
+                    f"u_tariff_{tariff_id}",
+                    "5872980989705196227",
+                ))
         else:
             user_price = get_user_price(uid)
-            kb.row(inline_button(f"{user_price:g}$ {HOLD_MINUTES}мин Стандартный", "u_yield_confirm", "5872980989705196227"))
-        await call.message.answer(
+            kb.row(inline_button(
+                f"{user_price:g}$ {HOLD_MINUTES}мин Стандартный",
+                "u_yield_confirm",
+                "5872980989705196227",
+            ))
+
+        kb.row(inline_button("Назад", "u_menu", "5870657884844462243"))
+        await call.message.edit_caption(
             f"{tg_emoji('5873146865637133757', '🧾')} <b>Выберите тариф:</b>\n\n"
             f"{tg_emoji('5872980989705196227', '📱')} <b>Введите номер в формате +7, 7, 8.</b>\n"
             f"{tg_emoji('5870931487146119264', '⚠️')} <b>ОТВЯЗ — ВЫПЛАТА.</b>",
