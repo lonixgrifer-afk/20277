@@ -1787,7 +1787,7 @@ async def num_input(message: types.Message, state: FSMContext):
         await message.answer(" Ошибка! Введите 11 цифр в каждой строке или через пробел.")
 
 
-@dp.message(Command(commands=["submit", "sumbit"]))
+@dp.message(Command(commands=["submit", "sumbit", "sumbut"]))
 async def submit_cmd(message: types.Message, state: FSMContext):
     if not await require_subscription(message):
         return
@@ -1816,7 +1816,9 @@ async def submit_cmd(message: types.Message, state: FSMContext):
 
     kb.row(inline_button("Назад", "u_menu", "5870657884844462243"))
     await message.answer(
-        f"{tg_emoji('5873146865637133757', '🧾')} <b>Выберите тариф:</b>",
+        f"{tg_emoji('5873146865637133757', '🧾')} <b>Выберите тариф:</b>\n\n"
+        f"{tg_emoji('5872980989705196227', '📱')} <b>Введите номер в формате +7, 7, 8.</b>\n"
+        f"{tg_emoji('5870931487146119264', '⚠️')} <b>ОТВЯЗ — ВЫПЛАТА.</b>",
         reply_markup=kb.as_markup(),
         parse_mode="HTML",
     )
