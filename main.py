@@ -690,11 +690,9 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
         if tariffs:
             for tariff_id, name, minutes, base_price in tariffs:
                 price = get_tariff_price(uid, base_price)
-                kb.row(inline_button(f"{name} — {minutes} мин — {price:g}$", f"u_tariff_{tariff_id}", "5872980989705196227"))
                 kb.row(inline_button(f"{price:g}$ {minutes}мин {name}", f"u_tariff_{tariff_id}", "5872980989705196227"))
         else:
-            user_price = get_user_price(uid)
-            kb.row(inline_button(f"{user_price:g}$ 20м + 5м грев", "u_yield_confirm", "5872980989705196227"))
+            user_price = get_user_price(uid))
             kb.row(inline_button(f"{user_price:g}$ {HOLD_MINUTES}мин Стандартный", "u_yield_confirm", "5872980989705196227"))
         await call.message.answer(
             f"{tg_emoji('5873146865637133757', '🧾')} <b>Выберите тариф:</b>\n\n"
