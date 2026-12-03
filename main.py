@@ -131,7 +131,9 @@ def get_users_count(db_path: Path) -> int:
 
 def resolve_db_path() -> Path:
     env_path = os.getenv("TITAN_DB_PATH")
-    return Path(env_path).expanduser().resolve() if env_path else DB_PATH
+    target = Path(env_path).expanduser().resolve() if env_path else DB_PATH.resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    return target
 
 
 RESOLVED_DB_PATH = resolve_db_path()
