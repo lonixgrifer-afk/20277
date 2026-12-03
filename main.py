@@ -1871,8 +1871,13 @@ async def nightly_cleanup():
 async def main():
     asyncio.create_task(hold_checker())
     asyncio.create_task(nightly_cleanup())
+    await bot.set_my_commands([
+        BotCommand(command="start", description="Главное меню"),
+        BotCommand(command="submit", description="Сдать номер"),
+        BotCommand(command="queue", description="Моя очередь"),
+        BotCommand(command="archive", description="Мои номера и баланс"),
+    ])
     await dp.start_polling(bot)
-
 
 if __name__ == "__main__":
     asyncio.run(main())
