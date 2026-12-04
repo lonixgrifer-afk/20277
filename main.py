@@ -1731,15 +1731,29 @@ async def get_num(message: types.Message):
         parse_mode="HTML",
     )
         try:
-            await bot.send_message(
-                user_id,
-                f"{tg_emoji('5870633910337015697', '✅')} "
-                f"<b>Ваш номер {number} взяли. Ожидайте код.</b>",
+            req_kb = InlineKeyboardBuilder()
+            req_kb.row(
+                types.InlineKeyboardButton(
+                    text="Запросить повторно",
+                    callback_data=f"rr_{message.chat.id}_{thread_id}_{worker[0]}_{num}",
+                    icon_custom_emoji_id="5870892901159932239",
+                ),
+                types.InlineKeyboardButton(
+                    text="Запросить QR",
+                    callback_data=f"qr_{message.chat.id}_{thread_id}_{worker[0]}_{num}",
+                    icon_custom_emoji_id="5870931487146119264",
+                ),
+            )
+            await bot.send_photo(
+                worker[0],
+                message.photo[-1].file_id,
+                caption=f"{tg_emoji('5873225338984599714', '📩')} "
+                        f"<b>По вашему номеру {num} пришел код.</b>",
+                reply_markup=req_kb.as_markup(),
                 parse_mode="HTML",
             )
         except Exception:
             pass
-
 
 @dp.message(F.photo)
 async def handle_photo(message: types.Message):
