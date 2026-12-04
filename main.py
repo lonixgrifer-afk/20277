@@ -695,7 +695,7 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
                 kb.row(inline_button(
                     f"{price:g}$ {minutes}мин {name}",
                     f"u_tariff_{tariff_id}",
-                    "5872980989704462243",
+                    "5872980989705196227",
                 ))
         else:
             user_price = get_user_price(uid)
