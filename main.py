@@ -681,7 +681,8 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
     if data not in {"refresh_menu", "u_back", "u_menu"} and not await check_sub(uid):
         await call.answer("Сначала подпишитесь на канал и нажмите «Проверить подписку».", show_alert=True)
         return
-    await call.answer()
+    if data != "u_yield_confirm" and not data.startswith("u_tariff_"):
+        await call.answer()
 
     if data in {"refresh_menu", "u_back", "u_menu"}:
         await state.clear()
@@ -741,8 +742,9 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
 
     elif data == "u_yield_confirm":
         if is_work_stopped():
-            await call.message.answer("Стоп ворк, старт завтра с утра!")
+            await call.answer("Стоп ворк, старт завтра с утра!", show_alert=True)
             return
+        await call.answer()
         await state.set_state(Form.num)
         await state.update_data(
             selected_price=get_user_price(uid),
@@ -757,8 +759,9 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
 
     elif data.startswith("u_tariff_"):
         if is_work_stopped():
-            await call.message.answer("Стоп ворк, старт завтра с утра!")
+            await call.answer("Стоп ворк, старт завтра с утра!", show_alert=True)
             return
+        await call.answer()
         try:
             tariff_id = int(data.rsplit("_", 1)[1])
         except ValueError:
