@@ -352,6 +352,14 @@ def get_tariff_price(user_id: int, amount: float) -> float:
     return max(0.0, amount - 1.0) if is_user_priority(user_id) else amount
 
 
+def is_work_stopped():
+    row = db.query(
+        "SELECT value FROM settings WHERE key='work_stopped'",
+        fetch="one",
+    )
+    return bool(row and row[0] == "1")
+
+
 def get_tariffs():
     rows = db.query("SELECT key, value FROM settings WHERE key LIKE 'tariff:%' ORDER BY key")
     tariffs = []
@@ -732,6 +740,9 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
             )
 
     elif data == "u_yield_confirm":
+        if is_work_stopped():
+            await call.message.answer("Стоп ворк, старт завтра с утра!")
+            return
         await state.set_state(Form.num)
         await state.update_data(
             selected_price=get_user_price(uid),
@@ -745,6 +756,9 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
         )
 
     elif data.startswith("u_tariff_"):
+        if is_work_stopped():
+            await call.message.answer("Стоп ворк, старт завтра с утра!")
+            return
         try:
             tariff_id = int(data.rsplit("_", 1)[1])
         except ValueError:
@@ -878,6 +892,10 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
         kb.row(types.InlineKeyboardButton(text="Приоритеты", callback_data="adm_priorities"))
         kb.row(types.InlineKeyboardButton(text=" Админы", callback_data="adm_admins"))
         kb.row(types.InlineKeyboardButton(text=" Перерывы", callback_data="adm_breaks"))
+        kb.row(
+            inline_button("Старт ворк", "adm_work_start"),
+            inline_button("Стоп ворк", "adm_work_stop"),
+        )
         kb.row(inline_button("Тарифы", "adm_prices", ""))
         kb.row(inline_button("Назад", "u_back", "5870657884844462243"))
         await call.message.edit_caption(
@@ -885,7 +903,23 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
             reply_markup=kb.as_markup(),
             parse_mode="HTML",
         )
+    elif data == "adm_work_stop":
+        if not is_user_admin(uid):
+            return
+        db.query(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+            ("work_stopped", "1"),
+        )
+        await call.message.answer("Стоп ворк, старт завтра с утра!")
 
+    elif data == "adm_work_start":
+        if not is_user_admin(uid):
+            return
+        db.query(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+            ("work_stopped", "0"),
+        )
+        await call.message.answer("Старт ворк! Можно сдавать номера.")
     elif data == "adm_prices":
         if not is_user_admin(uid):
             return
@@ -1833,6 +1867,9 @@ async def num_input(message: types.Message, state: FSMContext):
         return
     if is_user_banned(message.from_user.id):
         return await message.answer(" Вы забанены и не можете сдавать номера.")
+    if is_work_stopped():
+        await state.clear()
+        return await message.answer("Стоп ворк, старт завтра с утра!")
     numbers = unique_numbers(parse_numbers(message.text))
     if numbers:
         form_data = await state.get_data()
