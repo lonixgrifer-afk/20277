@@ -1774,7 +1774,7 @@ async def handle_photo(message: types.Message):
         parse_mode="HTML",
     )
 
-        try:
+    try:
         req_kb = InlineKeyboardBuilder()
         req_kb.row(
             types.InlineKeyboardButton(
