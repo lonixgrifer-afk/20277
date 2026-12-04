@@ -685,7 +685,7 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
                 parse_mode="HTML",
             )
 
-        elif data == "u_yield":
+            elif data == "u_yield":
         kb = InlineKeyboardBuilder()
         tariffs = get_tariffs()
 
@@ -695,7 +695,7 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
                 kb.row(inline_button(
                     f"{price:g}$ {minutes}мин {name}",
                     f"u_tariff_{tariff_id}",
-                    "5872980989705196227",
+                    "5872980989704462243",
                 ))
         else:
             user_price = get_user_price(uid)
@@ -713,25 +713,44 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
             reply_markup=kb.as_markup(),
             parse_mode="HTML",
         )
+
     elif data == "u_yield_confirm":
         await state.set_state(Form.num)
-        await state.update_data(selected_price=get_user_price(uid), selected_hold_minutes=HOLD_MINUTES)
-        await call.message.answer(f"{tg_emoji('5334998226636390258', '📱')} <b>Введите номера (каждый с новой строки или через пробел):</b>", parse_mode="HTML")
+        await state.update_data(
+            selected_price=get_user_price(uid),
+            selected_hold_minutes=HOLD_MINUTES,
+        )
+        await call.message.answer(
+            f"{tg_emoji('5334998226636390258', '📱')} "
+            "<b>Введите номера (каждый с новой строки или через пробел):</b>",
+            reply_markup=back_kb("u_menu"),
+            parse_mode="HTML",
+        )
 
     elif data.startswith("u_tariff_"):
         try:
             tariff_id = int(data.rsplit("_", 1)[1])
         except ValueError:
             return
+
         tariff = next((item for item in get_tariffs() if item[0] == tariff_id), None)
         if not tariff:
-            await call.answer("Этот тариф уже удалён. Откройте список тарифов заново.", show_alert=True)
+            await call.answer(
+                "Этот тариф уже удалён. Откройте список тарифов заново.",
+                show_alert=True,
+            )
             return
+
         await state.set_state(Form.num)
         effective_price = get_tariff_price(uid, tariff[3])
-        await state.update_data(selected_price=effective_price, selected_hold_minutes=tariff[2])
+        await state.update_data(
+            selected_price=effective_price,
+            selected_hold_minutes=tariff[2],
+        )
         await call.message.answer(
-            f"{tg_emoji('5334998226636390258', '📱')} <b>Введите номера (каждый с новой строки или через пробел):</b>",
+            f"{tg_emoji('5334998226636390258', '📱')} "
+            "<b>Введите номера (каждый с новой строки или через пробел):</b>",
+            reply_markup=back_kb("u_menu"),
             parse_mode="HTML",
         )
 
