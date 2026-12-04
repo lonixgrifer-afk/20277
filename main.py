@@ -928,7 +928,6 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
             f"Пользователей: <b>{users}</b>\n"
             f"Сдано номеров: <b>{submitted}</b>\n"
             f"В холде сейчас: <b>{active}</b>\n"
-            f"Оплачено после 25 мин: <b>{paid}</b>\n"
             f"Сумма выплат: <b>{paid_amount}$</b>"
         )
         await call.message.edit_caption(caption=txt, reply_markup=back_kb("adm_main"), parse_mode="HTML")
@@ -1259,24 +1258,49 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
     elif data.startswith(("rr_", "qr_")):
         parts = data.split("_", 4)
         if len(parts) < 5:
-            await call.answer()
             return
+
         action, chat_id, thread_id, worker_uid, number = parts
         chat_id = int(chat_id)
         thread_id = int(thread_id)
-        text = (
-            f"{tg_emoji('5870892901159932239', '🔁')} <b>По номеру {number} запросили повторный код.</b>"
-            if action == "rr"
-            else f"{tg_emoji('5870931487146119264', '🔳')} <b>По номеру {number} запросили QR-код.</b>"
-        )
+
+        if action == "rr":
+            group_text = (
+                f"{tg_emoji('5870892901159932239', '🔁')} "
+                f"<b>По номеру {number} запросили повторный код.</b>"
+            )
+            user_text = (
+                f"{tg_emoji('5870892901159932239', '🔁')} "
+                "<b>Повторный код запрошен.</b>"
+            )
+        else:
+            group_text = (
+                f"{tg_emoji('5870931487146119264', '🔳')} "
+                f"<b>По номеру {number} запросили QR-код.</b>"
+            )
+            user_text = (
+                f"{tg_emoji('5870931487146119264', '🔳')} "
+                "<b>QR-код запрошен.</b>"
+            )
+
         try:
             if thread_id:
-                await bot.send_message(chat_id, text, message_thread_id=thread_id, parse_mode="HTML")
+                await bot.send_message(
+                    chat_id, group_text,
+                    message_thread_id=thread_id,
+                    parse_mode="HTML",
+                )
             else:
-                await bot.send_message(chat_id, text, parse_mode="HTML")
-            await call.answer(" Запрос отправлен")
+                await bot.send_message(chat_id, group_text, parse_mode="HTML")
+
+            await bot.send_message(uid, user_text, parse_mode="HTML")
         except Exception:
-            await call.answer(" Не удалось отправить запрос", show_alert=True)
+            await bot.send_message(
+                uid,
+                f"{tg_emoji('5870931487146119264', '⚠️')} "
+                "<b>Не удалось отправить запрос.</b>",
+                parse_mode="HTML",
+            )
 
     elif data.startswith(("v_", "s_", "e_", "m_")):
         act, v_uid, v_num = data.split("_", 2)
