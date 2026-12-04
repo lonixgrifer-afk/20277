@@ -248,21 +248,28 @@ def mark_overdue_paid():
 
 
 def get_user_balance(user_id: int):
-    # Баланс только по закрытым вручную сессиям (status='slet').
     rows = db.query(
-        "SELECT status, paid, price, start_time, end_time, group_id, hold_minutes "
-        "FROM sessions WHERE user_id=? AND status='slet'",
+        "SELECT id, status, paid, price, start_time, end_time, group_id, hold_minutes "
+        "FROM sessions WHERE user_id=? AND status IN ('vstal','slet')",
         (user_id,),
     )
     total = 0.0
-    for status, paid, price, start_time, end_time, group_id, hold_minutes in rows:
-        if status != "slet" or not start_time or not end_time:
+    for sid, status, paid, price, start_time, end_time, group_id, hold_minutes in rows:
+        amount = price if price is not None else PRICE_PER_NUMBER
+        if paid:
+            total += amount
             continue
-        start_dt = parse_dt(start_time)
-        end_dt = parse_dt(end_time)
-        worked = effective_minutes(group_id, start_dt, end_dt)
-        if worked >= (hold_minutes or HOLD_MINUTES):
-            total += price if price is not None else PRICE_PER_NUMBER
+
+        # Учитываем старые закрытые сессии, где отметка paid ещё не выставлена.
+        if status == "slet" and start_time and end_time:
+            worked = effective_minutes(
+                group_id,
+                parse_dt(start_time),
+                parse_dt(end_time),
+            )
+            if worked >= (hold_minutes or HOLD_MINUTES):
+                db.query("UPDATE sessions SET paid=1 WHERE id=? AND paid=0", (sid,))
+                total += amount
     return total
 
 
@@ -406,7 +413,7 @@ def cleanup_queue_expired():
 
 
 def cleanup_paid_reports():
-    db.query("DELETE FROM sessions WHERE paid=1")
+    db.query("DELETE FROM sessions WHERE paid=1 AND status='slet'")
 
 
 def cleanup_archives():
@@ -1930,7 +1937,27 @@ async def archive_cmd(message: types.Message):
 # =================================================================
 async def hold_checker():
     while True:
-        # Автозакрытие отключено: только ручной "Слет" завершает сессию.
+        try:
+            now = now_kz_naive()
+            rows = db.query(
+                "SELECT id, start_time, group_id, hold_minutes FROM sessions "
+                "WHERE status='vstal' AND paid=0"
+            )
+            for sid, start_time, group_id, hold_minutes in rows:
+                if not start_time:
+                    continue
+
+                worked = effective_minutes(group_id, parse_dt(start_time), now)
+                if worked >= (hold_minutes or HOLD_MINUTES):
+                    # paid отмечает, что сумма уже начислена.
+                    db.query(
+                        "UPDATE sessions SET paid=1 "
+                        "WHERE id=? AND status='vstal' AND paid=0",
+                        (sid,),
+                    )
+        except Exception:
+            logging.exception("Ошибка проверки начисления активных сессий")
+
         await asyncio.sleep(60)
 
 
