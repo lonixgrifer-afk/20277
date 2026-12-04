@@ -768,26 +768,26 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
         caption, markup = build_user_queue_view(uid)
         await call.message.edit_caption(caption=caption, reply_markup=markup, parse_mode="HTML")
 
-        elif data.startswith("u_q_del_"):
-            q_id = int(data.replace("u_q_del_", ""))
-            db.query(
-                "DELETE FROM queue WHERE id=? AND user_id=? AND status='waiting'",
-                (q_id, uid),
-            )
-            caption, markup = build_user_queue_view(uid)
+    elif data.startswith("u_q_del_"):
+        q_id = int(data.replace("u_q_del_", ""))
+        db.query(
+            "DELETE FROM queue WHERE id=? AND user_id=? AND status='waiting'",
+            (q_id, uid),
+        )
+        caption, markup = build_user_queue_view(uid)
     
-            try:
-                await call.message.edit_caption(
-                    caption=caption,
-                    reply_markup=markup,
-                    parse_mode="HTML",
-                )
-            except Exception:
-                await call.message.edit_text(
-                    text=caption,
-                    reply_markup=markup,
-                    parse_mode="HTML",
-                )
+        try:
+            await call.message.edit_caption(
+                caption=caption,
+                reply_markup=markup,
+                parse_mode="HTML",
+            )
+        except Exception:
+            await call.message.edit_text(
+                text=caption,
+                reply_markup=markup,
+                parse_mode="HTML",
+            )
 
     if data == "u_my_numbers":
         balance = get_user_balance(uid)
