@@ -685,7 +685,7 @@ async def cb_handler(call: CallbackQuery, state: FSMContext):
                 parse_mode="HTML",
             )
 
-            elif data == "u_yield":
+    elif data == "u_yield":
         kb = InlineKeyboardBuilder()
         tariffs = get_tariffs()
 
